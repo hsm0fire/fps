@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 468fe889bf5b1b84eaa3c6e9ddab7f87
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - weaponIcon: {instanceID: 0}
+  - shootSound: {instanceID: 0}
+  - hitEffect: {instanceID: 0}
+  - weaponPrefab: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

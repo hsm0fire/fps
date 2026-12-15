@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 468fe889bf5b1b84eaa3c6e9ddab7f87, type: 3}
+  m_Name: M4A1
+  m_EditorClassIdentifier: 
+  WeaponName: M4A1
+  weaponIcon: {fileID: 21300000, guid: 976f2c2697f0edb4d8bd4519104f9dfc, type: 3}
+  weaponImage: {fileID: 21300000, guid: 7eb407a68be851f4cb52cb3f32ba2cc6, type: 3}
+  damage: 10
+  fireRate: 0.1
+  range: 100
+  magazineSize: 30
+  maxAmmo: 60
+  recoilAmount: 0.1
+  shootSound: {fileID: 8300000, guid: aa9129936cc89994b949be07893c2fd2, type: 3}
+  fleshHitEffect: {fileID: 1154597668386329328, guid: e9d375d58469e32498738a05003d699d,
+    type: 3}
+  generalHitEffect: {fileID: 100002, guid: f1e7eb17d31ce3a4ea14218c486c73c6, type: 3}
+  muzzleFlashPrefab: {fileID: 100000, guid: 8379f1413e1ce6d49a30908bcf378bd1, type: 3}
+  weaponPrefab: {fileID: 894111073168121802, guid: d50451537c3a82241adbbdeb670dd268,
+    type: 3}

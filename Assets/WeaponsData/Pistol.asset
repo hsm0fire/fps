@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 468fe889bf5b1b84eaa3c6e9ddab7f87, type: 3}
+  m_Name: Pistol
+  m_EditorClassIdentifier: 
+  WeaponName: Pistol
+  weaponIcon: {fileID: 21300000, guid: a0e7fd7b8d5ccf747bb6fb78ef51749d, type: 3}
+  weaponImage: {fileID: 21300000, guid: cdf2d00096c394b4fb580c01e5cdc7f9, type: 3}
+  damage: 20
+  fireRate: 2.5
+  range: 70
+  magazineSize: 8
+  maxAmmo: 30
+  recoilAmount: 0.5
+  shootSound: {fileID: 8300000, guid: 1beb0aacf6e81964486aea79aaef2548, type: 3}
+  fleshHitEffect: {fileID: 1154597668386329328, guid: e9d375d58469e32498738a05003d699d,
+    type: 3}
+  generalHitEffect: {fileID: 100002, guid: f1e7eb17d31ce3a4ea14218c486c73c6, type: 3}
+  muzzleFlashPrefab: {fileID: 100000, guid: 8379f1413e1ce6d49a30908bcf378bd1, type: 3}
+  weaponPrefab: {fileID: 3430409332347122852, guid: 93b088eed7e97bb4197e72ec6a45fced,
+    type: 3}

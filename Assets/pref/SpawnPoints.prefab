@@ -110,14 +110,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   UIManager: {fileID: 0}
-  enemyPrefab: {fileID: 6340768349299673685, guid: baeb1acef9734c344a0a14187012249e,
+  enemyPrefab: {fileID: 6193929603010580554, guid: 34056c5eb40257c40ae0f2846d2a4f30,
     type: 3}
   spawnPoints:
   - {fileID: 8304337297467517765}
   - {fileID: 7078564318119579071}
   - {fileID: 4052655616784524866}
   waveNumber: 1
-  enemiesPerWave: 5
+  enemiesPerWave: 1
   timeBetweenWaves: 5
   WeaponPanel: {fileID: 0}
 --- !u!1 &6361264619153444545

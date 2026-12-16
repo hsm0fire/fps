@@ -1,91 +1,222 @@
-﻿using UnityEngine;
+﻿
+using UnityEngine;
 using UnityEngine.AI;
+using System.Collections;
 
 public class EnemyAI : MonoBehaviour
 {
     private NavMeshAgent agent;
     private Animator anim;
+    private PlayerHealth playerHealth;
 
     [Header("References")]
     public WaveManager waveManager;
-
-    [Header("Target")]
     public Transform player;
 
-    [Header("Settings")]
-    public float shootingDistance = 15f; // المسافة التي يبدأ عندها الإطلاق
-    public float stopDistance = 12f;     // المسافة التي يتوقف عندها عن المشي ويبدأ التركيز
+    [Header("Zombie Settings")]
+    public float attackRange = 1.8f;
+    public float attackDamage = 15f;
+    public float attackCooldown = 1.5f;
     public float pathUpdateDelay = 0.2f;
-    private float pathUpdateDeadline;
+
+    [Header("Animation Durations")]
+    public float attackAnimationDuration = 1.0f;
+    public float hitAnimationDuration = 0.45f;
+    public float deathAnimationDuration = 3f;
+
+    private float nextAttackTime;
+    private float nextPathUpdateTime;
+
+    private bool isDead;
+    private bool isActionLocked;
+
+    private Coroutine actionCoroutine;
 
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
-        anim = GetComponent<Animator>();
+        anim = GetComponentInChildren<Animator>();
+
+        if (anim != null)
+            anim.applyRootMotion = false;
 
         if (player == null)
-            player = GameObject.FindGameObjectWithTag("Player").transform;
+        {
+            GameObject playerObject =
+                GameObject.FindGameObjectWithTag("Player");
+
+            if (playerObject != null)
+                player = playerObject.transform;
+        }
+
+        if (player != null)
+            playerHealth = player.GetComponentInParent<PlayerHealth>();
 
         if (waveManager == null)
             waveManager = FindObjectOfType<WaveManager>();
 
-        // ضبط مسافة التوقف في الـ NavMesh لتكون متناسقة
-        agent.stoppingDistance = stopDistance;
+        if (agent != null)
+            agent.stoppingDistance = attackRange * 0.8f;
     }
 
     void Update()
     {
-        if (player == null) return;
+        if (isDead || player == null || agent == null || anim == null)
+            return;
 
-        if (agent.isActiveAndEnabled && agent.isOnNavMesh)
+        if (!agent.isActiveAndEnabled || !agent.isOnNavMesh)
+            return;
+
+        // منع أي حركة أثناء تنفيذ Attack أو Hit
+        if (isActionLocked)
         {
-            float distance = Vector3.Distance(transform.position, player.position);
+            StopAgentCompletely();
+            anim.SetFloat("Speed", 0f);
+            FacePlayer();
+            return;
+        }
 
-            // 1. تحديث أنميشن الحركة (Speed) بناءً على سرعة الـ Agent
-            float speed = agent.velocity.magnitude;
-            anim.SetFloat("Speed", speed);
+        float distance =
+            Vector3.Distance(transform.position, player.position);
 
-            // 2. منطق الهجوم والمطاردة
-            if (distance <= shootingDistance)
+        if (distance <= attackRange)
+        {
+            StopAgentCompletely();
+
+            anim.SetFloat("Speed", 0f);
+
+            FacePlayer();
+
+            if (Time.time >= nextAttackTime)
+                AttackPlayer();
+        }
+        else
+        {
+            agent.isStopped = false;
+
+            if (Time.time >= nextPathUpdateTime)
             {
-                // إذا كان في مدى الرماية: فعل الأنميشن وتوقف عن اللحاق المباشر
-                anim.SetBool("Attack", true);
-
-                // تدوير العدو لمواجهة اللاعب طالما يطلق النار
-                FacePlayer();
-
-                if (distance <= agent.stoppingDistance)
-                {
-                    agent.isStopped = true; // توقف تماماً للمبارزة
-                }
+                nextPathUpdateTime = Time.time + pathUpdateDelay;
+                agent.SetDestination(player.position);
             }
-            else
-            {
-                // إذا كان اللاعب بعيداً: توقف عن الإطلاق وتحرك نحوه
-                anim.SetBool("Attack", false);
-                agent.isStopped = false;
 
-                if (Time.time >= pathUpdateDeadline)
-                {
-                    pathUpdateDeadline = Time.time + pathUpdateDelay;
-                    agent.SetDestination(player.position);
-                }
-            }
+            anim.SetFloat("Speed", agent.velocity.magnitude);
         }
     }
 
-    // دالة لضمان توجيه وجه العدو نحو اللاعب أثناء الإطلاق
+    // إيقاف الـ NavMeshAgent وإلغاء مساره الحالي
+    void StopAgentCompletely()
+    {
+        if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh)
+            return;
+
+        agent.isStopped = true;
+        agent.ResetPath();
+        agent.velocity = Vector3.zero;
+    }
+
+    void AttackPlayer()
+    {
+        nextAttackTime = Time.time + attackCooldown;
+
+        if (playerHealth != null)
+            playerHealth.TakeDamage(attackDamage);
+
+        BeginAction("Attack", attackAnimationDuration);
+    }
+
+    public void PlayHit()
+    {
+        if (isDead || isActionLocked || anim == null)
+            return;
+
+        BeginAction("Hit", hitAnimationDuration);
+    }
+
+    // بدء حركة تتطلب توقف الزومبي
+    void BeginAction(string triggerName, float duration)
+    {
+        if (isDead || isActionLocked)
+            return;
+
+        isActionLocked = true;
+
+        StopAgentCompletely();
+
+        anim.SetFloat("Speed", 0f);
+        anim.ResetTrigger("Attack");
+        anim.ResetTrigger("Hit");
+        anim.SetTrigger(triggerName);
+
+        if (actionCoroutine != null)
+            StopCoroutine(actionCoroutine);
+
+        actionCoroutine = StartCoroutine(
+            ActionLockRoutine(duration)
+        );
+    }
+
+    IEnumerator ActionLockRoutine(float duration)
+    {
+        yield return new WaitForSeconds(duration);
+
+        isActionLocked = false;
+        actionCoroutine = null;
+
+        if (!isDead && agent != null && agent.isActiveAndEnabled)
+        {
+            agent.isStopped = false;
+            nextPathUpdateTime = 0f;
+        }
+    }
+
     void FacePlayer()
     {
-        Vector3 direction = (player.position - transform.position).normalized;
-        direction.y = 0;
-        Quaternion lookRotation = Quaternion.LookRotation(direction);
-        transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * 10f);
+        Vector3 direction = player.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        Quaternion targetRotation =
+            Quaternion.LookRotation(direction);
+
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            targetRotation,
+            Time.deltaTime * 10f
+        );
     }
 
     public void Die()
     {
-        if (waveManager != null) waveManager.EnemyKilled();
-        Destroy(gameObject);
+        if (isDead)
+            return;
+
+        isDead = true;
+        isActionLocked = true;
+
+        if (actionCoroutine != null)
+            StopCoroutine(actionCoroutine);
+
+        if (agent != null)
+            agent.enabled = false;
+
+        CapsuleCollider capsule = GetComponent<CapsuleCollider>();
+
+        if (capsule != null)
+            capsule.enabled = false;
+
+        if (anim != null)
+        {
+            anim.ResetTrigger("Attack");
+            anim.ResetTrigger("Hit");
+            anim.SetTrigger("Die");
+        }
+
+        if (waveManager != null)
+            waveManager.EnemyKilled();
+
+        Destroy(gameObject, deathAnimationDuration);
     }
 }

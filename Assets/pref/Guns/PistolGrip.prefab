@@ -113,8 +113,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45d04bdaab3254d41bd5d0285638a8f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerMovement: {fileID: 8820532232340551363, guid: a981c0372e5c2664592c3795534b23c3,
-    type: 3}
+  playerMovement: {fileID: 0}
   gunVisual: {fileID: 0}
   weaponData: {fileID: 11400000, guid: 74751e060e43e3a47a6fdffa1c2d34e2, type: 2}
   ammoUI: {fileID: 0}
@@ -130,7 +129,10 @@ MonoBehaviour:
     type: 3}
   fleshHitEffect: {fileID: 1154597668386329328, guid: e9d375d58469e32498738a05003d699d,
     type: 3}
+  headHitEffect: {fileID: 1154597668386329328, guid: e9d375d58469e32498738a05003d699d,
+    type: 3}
   generalHitEffect: {fileID: 100002, guid: f1e7eb17d31ce3a4ea14218c486c73c6, type: 3}
+  bloodEffectLifetime: 2
   scopeOverlay: {fileID: 0}
   isAiming: 0
   aimSpeed: 10
@@ -158,7 +160,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hipPosition: {x: 0, y: 0, z: 0}
-  aimPosition: {x: -0.64, y: 0, z: 0}
+  aimPosition: {x: -0.98, y: -0.85, z: 0}
   isAiming: 0
   aimSpeed: 10
   recoilOffset: {x: 0, y: 0, z: -0.1}
@@ -175,7 +177,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 1beb0aacf6e81964486aea79aaef2548, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 1beb0aacf6e81964486aea79aaef2548, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.5
   m_Pitch: 1
@@ -271,7 +274,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 25d17187c61f9e542b56c1fbdf934ffb, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 25d17187c61f9e542b56c1fbdf934ffb, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.5
   m_Pitch: 1
@@ -367,7 +371,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 341029bc907901048a8c2b614ef3a5fb, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 341029bc907901048a8c2b614ef3a5fb, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.5
   m_Pitch: 1
@@ -543,6 +548,9 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:

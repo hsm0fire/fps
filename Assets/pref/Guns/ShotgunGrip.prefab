@@ -160,7 +160,10 @@ MonoBehaviour:
   muzzleFlashPrefab: {fileID: 100000, guid: 8379f1413e1ce6d49a30908bcf378bd1, type: 3}
   fleshHitEffect: {fileID: 1154597668386329328, guid: e9d375d58469e32498738a05003d699d,
     type: 3}
+  headHitEffect: {fileID: 1154597668386329328, guid: e9d375d58469e32498738a05003d699d,
+    type: 3}
   generalHitEffect: {fileID: 100002, guid: f1e7eb17d31ce3a4ea14218c486c73c6, type: 3}
+  bloodEffectLifetime: 2
   scopeOverlay: {fileID: 0}
   isAiming: 0
   aimSpeed: 10
@@ -205,7 +208,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 7619a4ec33f239949872e79c01e5c4d0, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 7619a4ec33f239949872e79c01e5c4d0, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.1
   m_Pitch: 1
@@ -301,7 +305,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 25d17187c61f9e542b56c1fbdf934ffb, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 25d17187c61f9e542b56c1fbdf934ffb, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.1
   m_Pitch: 1
@@ -397,7 +402,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 341029bc907901048a8c2b614ef3a5fb, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 341029bc907901048a8c2b614ef3a5fb, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.1
   m_Pitch: 1
@@ -543,6 +549,9 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:

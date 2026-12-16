@@ -30,8 +30,11 @@ public class Gun : MonoBehaviour
     public GameObject muzzleFlashPrefab;
 
     [Header("Hit Effects")]
-    public GameObject fleshHitEffect; // تأثير الدم (للعدو)
-    public GameObject generalHitEffect; // تأثير الغبار أو الشرار (للحوائط)
+    public GameObject fleshHitEffect;
+    public GameObject headHitEffect;
+    public GameObject generalHitEffect;
+
+    public float bloodEffectLifetime = 2f;
 
     [Header("Aim Settings")]
     public GameObject scopeOverlay;
@@ -68,7 +71,7 @@ public class Gun : MonoBehaviour
         if (fpsCam == null) fpsCam = Camera.main;
         if (playerMovement == null) playerMovement = GetComponentInParent<PlayerMovement>();
         if (gunVisual == null) gunVisual = GetComponentInChildren<GunVisual>();
-        if (ammoUI == null) ammoUI = FindObjectOfType<AmmoUI>();
+        if (ammoUI == null) ammoUI = Object.FindFirstObjectByType<AmmoUI>();
         
 
         if (weaponData != null)
@@ -278,21 +281,37 @@ public class Gun : MonoBehaviour
         {
             targetPoint = hit.point;
 
-            // 4. تحديد تأثير الارتطام المناسب (دم أو غبار)
-            GameObject effectToSpawn = (hit.collider.CompareTag("Enemy") || hit.collider.CompareTag("EnemyHead"))
-                                        ? fleshHitEffect : generalHitEffect;
+            // 4. تحديد تأثير الارتطام المناسب
+bool isEnemyHit =
+    hit.collider.CompareTag("Enemy") ||
+    hit.collider.CompareTag("EnemyHead");
 
-            if (effectToSpawn != null)
-            {
-                // بدلاً من hit.point فقط، أضف إزاحة بسيطة
-                Vector3 spawnPos = hit.point + (hit.normal * 0.01f);
-                GameObject impact = Instantiate(effectToSpawn, spawnPos, Quaternion.LookRotation(hit.normal));
-                // إذا كان دم، نجعله يتبع جسم العدو
-                if (hit.collider.CompareTag("Enemy") || hit.collider.CompareTag("EnemyHead"))
-                    impact.transform.parent = hit.transform;
+bool isHeadshot = hit.collider.CompareTag("EnemyHead");
 
-                Destroy(impact, 2f);
-            }
+GameObject effectToSpawn = generalHitEffect;
+
+if (isEnemyHit)
+{
+    effectToSpawn = isHeadshot && headHitEffect != null
+        ? headHitEffect
+        : fleshHitEffect;
+}
+
+if (effectToSpawn != null)
+{
+    Vector3 spawnPos = hit.point + hit.normal * 0.02f;
+
+    // اتجاه خروج الدم عكس اتجاه اصطدام الرصاصة
+    Quaternion effectRotation = Quaternion.LookRotation(hit.normal);
+
+    GameObject impact = Instantiate(
+        effectToSpawn,
+        spawnPos,
+        effectRotation
+    );
+
+    Destroy(impact, bloodEffectLifetime);
+}
 
             // 5. منطق الإصابة والـ Headshot
             EnemyHealth enemy = hit.transform.GetComponentInParent<EnemyHealth>();

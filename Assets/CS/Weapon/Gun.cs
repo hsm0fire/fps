@@ -64,10 +64,15 @@ public class Gun : MonoBehaviour
     public float reloadTime = 1.5f;
     private bool isReloading = false;
 
+    private Animator armsAnim;
+    private static readonly int ReloadHash = Animator.StringToHash("Reload");
+
     private Coroutine scopeCoroutine;
 
     void Start()
     {
+        armsAnim = GetComponentInChildren<Animator>();
+
         if (fpsCam == null) fpsCam = Camera.main;
         if (playerMovement == null) playerMovement = GetComponentInParent<PlayerMovement>();
         if (gunVisual == null) gunVisual = GetComponentInChildren<GunVisual>();
@@ -365,27 +370,29 @@ if (effectToSpawn != null)
     }
 
     System.Collections.IEnumerator Reload()
-    {
-        isReloading = true;
+{
+    isReloading = true;
 
-        // Reload animation
+    if (armsAnim != null)
+    {
+        armsAnim.SetTrigger(ReloadHash);
+        if (reloadSound != null) reloadSound.Play();
+        yield return new WaitForSeconds(reloadTime);
+    }
+    else
+    {
+        // نفس الكود القديم (نزول السلاح) لسلاح بلا يدين، مثل الشوتغن
         Vector3 startPos = gunVisual.transform.localPosition;
         Vector3 hidePos = startPos + new Vector3(0, -1f, 0);
-
-        float elapsed = 0;
-        float duration = 0.3f;
-        while(elapsed < duration)
+        float elapsed = 0, duration = 0.3f;
+        while (elapsed < duration)
         {
             gunVisual.transform.localPosition = Vector3.Lerp(startPos, hidePos, elapsed / duration);
             elapsed += Time.deltaTime;
             yield return null;
         }
-
-        if (reloadSound != null)
-            reloadSound.Play();
-
-        yield return new WaitForSeconds(reloadTime - 0.6f);
-
+        if (reloadSound != null) reloadSound.Play();
+        yield return new WaitForSeconds(Mathf.Max(0f, reloadTime - 0.6f));
         elapsed = 0;
         while (elapsed < duration)
         {
@@ -393,16 +400,16 @@ if (effectToSpawn != null)
             elapsed += Time.deltaTime;
             yield return null;
         }
-
         gunVisual.transform.localPosition = startPos;
-
-        int neededAmmo = weaponData.magazineSize - currentAmmo;
-        if (reserveAmmo >= neededAmmo) { currentAmmo += neededAmmo; reserveAmmo -= neededAmmo; }
-        else { currentAmmo += reserveAmmo; reserveAmmo = 0; }
-
-        isReloading = false;
-        UpdateAmmoUI();
     }
+
+    int neededAmmo = weaponData.magazineSize - currentAmmo;
+    if (reserveAmmo >= neededAmmo) { currentAmmo += neededAmmo; reserveAmmo -= neededAmmo; }
+    else { currentAmmo += reserveAmmo; reserveAmmo = 0; }
+
+    isReloading = false;
+    UpdateAmmoUI();
+}
 
     void PlayEmptySound()
     {

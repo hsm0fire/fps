@@ -358,6 +358,17 @@ if (enemy != null)
         // if (cameraShake != null) StartCoroutine(cameraShake.Shake(0.05f, 0.03f));
     }
 
+    // Adds reserve ammo to the currently equipped weapon.
+    public bool AddReserveAmmo(int amount)
+    {
+        if (amount <= 0 || weaponData == null)
+            return false;
+
+        reserveAmmo += amount;
+        UpdateAmmoUI();
+        return true;
+    }
+
     void TryReload()
     {
         if (isReloading || reserveAmmo <= 0 || currentAmmo == weaponData.magazineSize) return;
@@ -417,15 +428,10 @@ if (enemy != null)
 
     void UpdateAmmoUI()
     {
-        if (ammoUI != null) ammoUI.UpdateAmmo(currentAmmo, reserveAmmo);
-        
-        if (currentAmmo <= 0)
-        {
-            ammoUI.ammoText.color = Color.red;
-        }
-        else
-        {
-            ammoUI.ammoText.color = Color.white;
-        }
+        if (ammoUI == null)
+            return;
+
+        ammoUI.UpdateAmmo(currentAmmo, reserveAmmo);
+        ammoUI.ammoText.color = currentAmmo <= 0 ? Color.red : Color.white;
     }
 }

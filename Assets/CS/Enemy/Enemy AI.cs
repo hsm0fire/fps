@@ -1,12 +1,13 @@
-﻿
 using UnityEngine;
 using UnityEngine.AI;
 using System.Collections;
+using Unity.Netcode.Components;
 
 public class EnemyAI : MonoBehaviour
 {
     private NavMeshAgent agent;
     private Animator anim;
+    private NetworkAnimator netAnim;
     private PlayerHealth playerHealth;
 
     [Header("References")]
@@ -26,6 +27,7 @@ public class EnemyAI : MonoBehaviour
 
     private float nextAttackTime;
     private float nextPathUpdateTime;
+    private float nextTargetTime;
 
     private bool isDead;
     private bool isActionLocked;
@@ -36,38 +38,67 @@ public class EnemyAI : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         anim = GetComponentInChildren<Animator>();
+        netAnim = GetComponent<NetworkAnimator>();
 
         if (anim != null)
             anim.applyRootMotion = false;
 
-        if (player == null)
+        // العملاء (غير الـ Host) يستقبلون الحركة من الشبكة فقط
+        if (!NetUtil.IsServer)
         {
-            GameObject playerObject =
-                GameObject.FindGameObjectWithTag("Player");
-
-            if (playerObject != null)
-                player = playerObject.transform;
+            if (agent != null) agent.enabled = false;
+            enabled = false;
+            return;
         }
 
-        if (player != null)
-            playerHealth = player.GetComponentInParent<PlayerHealth>();
-
         if (waveManager == null)
-            waveManager = FindObjectOfType<WaveManager>();
+            waveManager = Object.FindFirstObjectByType<WaveManager>();
 
         if (agent != null)
             agent.stoppingDistance = attackRange * 0.8f;
     }
 
+    // اختيار أقرب لاعب حي
+    void RefreshTarget()
+    {
+        if (Time.time < nextTargetTime && player != null && playerHealth != null && !playerHealth.IsDead)
+            return;
+
+        nextTargetTime = Time.time + 0.5f;
+
+        PlayerHealth best = null;
+        float bestDist = float.MaxValue;
+
+        foreach (var ph in FindObjectsByType<PlayerHealth>(FindObjectsSortMode.None))
+        {
+            if (ph.IsDead) continue;
+            float d = (ph.transform.position - transform.position).sqrMagnitude;
+            if (d < bestDist) { bestDist = d; best = ph; }
+        }
+
+        playerHealth = best;
+        player = best != null ? best.transform : null;
+    }
+
+    void Trigger(string name)
+    {
+        if (netAnim != null) netAnim.SetTrigger(name);
+        else if (anim != null) anim.SetTrigger(name);
+    }
+
     void Update()
     {
-        if (isDead || player == null || agent == null || anim == null)
+        if (isDead || agent == null || anim == null)
+            return;
+
+        RefreshTarget();
+
+        if (player == null)
             return;
 
         if (!agent.isActiveAndEnabled || !agent.isOnNavMesh)
             return;
 
-        // منع أي حركة أثناء تنفيذ Attack أو Hit
         if (isActionLocked)
         {
             StopAgentCompletely();
@@ -76,15 +107,12 @@ public class EnemyAI : MonoBehaviour
             return;
         }
 
-        float distance =
-            Vector3.Distance(transform.position, player.position);
+        float distance = Vector3.Distance(transform.position, player.position);
 
         if (distance <= attackRange)
         {
             StopAgentCompletely();
-
             anim.SetFloat("Speed", 0f);
-
             FacePlayer();
 
             if (Time.time >= nextAttackTime)
@@ -104,7 +132,6 @@ public class EnemyAI : MonoBehaviour
         }
     }
 
-    // إيقاف الـ NavMeshAgent وإلغاء مساره الحالي
     void StopAgentCompletely()
     {
         if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh)
@@ -133,7 +160,6 @@ public class EnemyAI : MonoBehaviour
         BeginAction("Hit", hitAnimationDuration);
     }
 
-    // بدء حركة تتطلب توقف الزومبي
     void BeginAction(string triggerName, float duration)
     {
         if (isDead || isActionLocked)
@@ -146,14 +172,12 @@ public class EnemyAI : MonoBehaviour
         anim.SetFloat("Speed", 0f);
         anim.ResetTrigger("Attack");
         anim.ResetTrigger("Hit");
-        anim.SetTrigger(triggerName);
+        Trigger(triggerName);
 
         if (actionCoroutine != null)
             StopCoroutine(actionCoroutine);
 
-        actionCoroutine = StartCoroutine(
-            ActionLockRoutine(duration)
-        );
+        actionCoroutine = StartCoroutine(ActionLockRoutine(duration));
     }
 
     IEnumerator ActionLockRoutine(float duration)
@@ -178,8 +202,7 @@ public class EnemyAI : MonoBehaviour
         if (direction.sqrMagnitude < 0.001f)
             return;
 
-        Quaternion targetRotation =
-            Quaternion.LookRotation(direction);
+        Quaternion targetRotation = Quaternion.LookRotation(direction);
 
         transform.rotation = Quaternion.Slerp(
             transform.rotation,
@@ -211,12 +234,13 @@ public class EnemyAI : MonoBehaviour
         {
             anim.ResetTrigger("Attack");
             anim.ResetTrigger("Hit");
-            anim.SetTrigger("Die");
+            Trigger("Die");
         }
 
         if (waveManager != null)
             waveManager.EnemyKilled();
 
+        // على السيرفر: Destroy لكائن شبكي = إزالته من عند الجميع
         Destroy(gameObject, deathAnimationDuration);
     }
 }

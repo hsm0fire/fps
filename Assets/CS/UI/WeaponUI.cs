@@ -46,16 +46,4 @@ public class WeaponUI : MonoBehaviour
         icon2.sprite = weapon2.weaponImage;
 
     }
-
-    public void ChooseWeapon1()
-    {
-        weaponManager.EquipWeapon(weapon1);
-        waveManager.WeaponChosen();
-    }
-
-    public void ChooseWeapon2()
-    {
-        weaponManager.EquipWeapon(weapon2);
-        waveManager.WeaponChosen();
-    }
 }

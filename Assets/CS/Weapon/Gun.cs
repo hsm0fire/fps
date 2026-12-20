@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using Unity.Netcode;
 
 public class Gun : MonoBehaviour
 {
@@ -320,19 +321,13 @@ if (effectToSpawn != null)
 
             // 5. منطق الإصابة والـ Headshot
             EnemyHealth enemy = hit.transform.GetComponentInParent<EnemyHealth>();
-            if (enemy != null)
-            {
-                if (hit.collider.CompareTag("EnemyHead"))
-                {
-                    enemy.TakeDamage(damage, true);
-                }
-                else
-                {
-                    enemy.TakeDamage(damage, false); // إصابة عادية
-                }
-
-
-            }
+if (enemy != null)
+{
+    bool head = hit.collider.CompareTag("EnemyHead");
+    NetworkObject no = enemy.GetComponentInParent<NetworkObject>();
+    if (no != null && PlayerNetwork.Local != null)
+        PlayerNetwork.Local.DealDamage(no, damage, head);
+}
             
         }
 

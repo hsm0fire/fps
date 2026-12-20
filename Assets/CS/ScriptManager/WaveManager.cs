@@ -1,102 +1,48 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
+using Unity.Netcode;
 
 public class WaveManager : MonoBehaviour
 {
-    public WeaponUI UIManager;
-
-    public GameObject enemyPrefab;
+    public GameObject enemyPrefab;   // لازم يحتوي NetworkObject
     public Transform[] spawnPoints;
 
     public int waveNumber = 1;
     public int enemiesPerWave = 5;
-
     public float timeBetweenWaves = 5f;
-
-    public GameObject WeaponPanel;
 
     private int enemiesAlive = 0;
 
-    bool weaponChosen = false;
-
     void Start()
     {
-        StartCoroutine(StartWave());
-        
-        
+        StartCoroutine(WaveLoop());
     }
 
-    IEnumerator StartWave()
+    IEnumerator WaveLoop()
     {
-
-        Debug.Log("Wave " + waveNumber);
-
-        yield return new WaitForSeconds(2f);
-
-        SpawnWave();
-
-        while (enemiesAlive > 0)
-        {
+        // ننتظر حتى يبدأ الـ Host اللعبة (الزومبي يُنشأ من السيرفر فقط)
+        while (!NetUtil.IsServer || !NetworkManager.Singleton.IsListening)
             yield return null;
-        }
 
-        Debug.Log("Wave Cleared!");
-
-        yield return StartCoroutine(ShowWeaponSelection());
-
-        waveNumber++;
-        enemiesPerWave += 2;
-
-        StartCoroutine(StartWave());
-    }
-
-    IEnumerator ShowWeaponSelection()
-    {
-        Time.timeScale = 0f;
-
-        UIManager.GetComponent<WeaponUI>().SetupRandomWeapons();
-
-        // ✅ التعديل الجديد: اختيار الأسلحة قبل تفعيل اللوحة
-        WeaponUI uiScript = WeaponPanel.GetComponent<WeaponUI>();
-        if (uiScript != null)
+        while (true)
         {
-            uiScript.SetupRandomWeapons();
-        }
+            Debug.Log("Wave " + waveNumber);
+            yield return new WaitForSeconds(timeBetweenWaves);
 
-        WeaponPanel.SetActive(true);
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true; // تأكد من إظهار الماوس ليتمكن اللاعب من الضغط
+            for (int i = 0; i < enemiesPerWave; i++) SpawnEnemy();
+            yield return new WaitUntil(() => enemiesAlive <= 0);
 
-        yield return new WaitUntil(() => weaponChosen == true);
-
-        WeaponPanel.SetActive(false);
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
-        Time.timeScale = 1f;
-
-        weaponChosen = false;
-    }
-
-    public void WeaponChosen()
-    {
-        weaponChosen = true;
-    }
-
-    void SpawnWave()
-    {
-        for (int i = 0; i < enemiesPerWave; i++)
-        {
-            SpawnEnemy();
+            Debug.Log("Wave Cleared!");
+            waveNumber++;
+            enemiesPerWave += 2;
         }
     }
 
     void SpawnEnemy()
     {
-        Transform spawnPoint = spawnPoints[Random.Range(0, spawnPoints.Length)];
-
-        GameObject enemy = Instantiate(enemyPrefab, spawnPoint.position, spawnPoint.rotation);
-
+        Transform sp = spawnPoints[Random.Range(0, spawnPoints.Length)];
+        GameObject go = Instantiate(enemyPrefab, sp.position, sp.rotation);
+        go.GetComponent<NetworkObject>().Spawn(true);
         enemiesAlive++;
     }
 
@@ -104,4 +50,6 @@ public class WaveManager : MonoBehaviour
     {
         enemiesAlive--;
     }
+
+    public void WeaponChosen() { }
 }

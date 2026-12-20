@@ -1,28 +1,28 @@
+using Unity.Netcode;
 using UnityEngine;
 
-public class PlayerHealth : MonoBehaviour
+public class PlayerHealth : NetworkBehaviour
 {
     public float maxHealth = 100f;
-    private float currentHealth;
 
-    void Start()
+    public NetworkVariable<float> currentHealth = new NetworkVariable<float>(100f);
+
+    public bool IsDead => currentHealth.Value <= 0f;
+
+    public override void OnNetworkSpawn()
     {
-        currentHealth = maxHealth;
+        if (IsServer) currentHealth.Value = maxHealth;
     }
 
+    // يُستدعى من الزومبي على السيرفر فقط
     public void TakeDamage(float amount)
     {
-        currentHealth -= amount;
-        Debug.Log("Player Health: " + currentHealth);
+        if (!IsServer || IsDead) return;
 
-        if (currentHealth <= 0f)
-        {
-            Die();
-        }
-    }
+        currentHealth.Value = Mathf.Max(0f, currentHealth.Value - amount);
+        Debug.Log("Player " + OwnerClientId + " Health: " + currentHealth.Value);
 
-    void Die()
-    {
-        Debug.Log("Game Over");
+        if (currentHealth.Value <= 0f)
+            Debug.Log("Player " + OwnerClientId + " died");
     }
 }

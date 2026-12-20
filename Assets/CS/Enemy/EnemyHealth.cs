@@ -1,4 +1,3 @@
-﻿
 using UnityEngine;
 
 public class EnemyHealth : MonoBehaviour
@@ -20,9 +19,10 @@ public class EnemyHealth : MonoBehaviour
             enemyAI = GetComponent<EnemyAI>();
     }
 
+    // يعمل على السيرفر فقط (الإصابات تصله عبر PlayerNetwork)
     public void TakeDamage(float damage, bool isHeadshot)
     {
-        if (isDead)
+        if (!NetUtil.IsServer || isDead)
             return;
 
         float finalDamage = damage;

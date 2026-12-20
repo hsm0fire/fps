@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 public class WeaponManager : MonoBehaviour
@@ -22,10 +22,14 @@ public class WeaponManager : MonoBehaviour
 
     public void EquipWeapon(WeaponData weaponData)
     {
-        if (currentWeapon != null)
+        if (weaponData == null || weaponData.weaponPrefab == null)
         {
-            Destroy(currentWeapon);
+            Debug.LogError("WeaponData or its weaponPrefab is missing.");
+            return;
         }
+
+        if (currentWeapon != null)
+            Destroy(currentWeapon);
 
         currentWeapon = Instantiate(weaponData.weaponPrefab, weaponHolder);
 
@@ -33,34 +37,48 @@ public class WeaponManager : MonoBehaviour
 
         if (shoot != null)
         {
-            // إعدادات الكاميرا والحركة
+            // Keep the active Gun linked to the WeaponData selected by this manager.
+            shoot.weaponData = weaponData;
+
+            // Camera and movement references.
             shoot.fpsCam = Camera.main;
-            shoot.playerMovement = player.GetComponent<PlayerMovement>();
+            if (player != null)
+                shoot.playerMovement = player.GetComponent<PlayerMovement>();
+
             shoot.gunVisual = currentWeapon.GetComponentInChildren<GunVisual>();
             shoot.gunSound = currentWeapon.GetComponentInChildren<AudioSource>();
 
-            // نقل بيانات الـ Stats
+            // Weapon stats.
             shoot.damage = weaponData.damage;
             shoot.fireRate = weaponData.fireRate;
             shoot.range = weaponData.range;
             shoot.recoilAmount = weaponData.recoilAmount;
 
-            // ✅ نقل التأثيرات البصرية الجديدة من الـ Scriptable Object إلى السلاح
+            // Visual effects.
             shoot.fleshHitEffect = weaponData.fleshHitEffect;
             shoot.generalHitEffect = weaponData.generalHitEffect;
             shoot.muzzleFlashPrefab = weaponData.muzzleFlashPrefab;
 
-            // ملاحظة: الـ Muzzle Flash Point موجودة مسبقاً داخل الـ Prefab 
-            // لذا لا نحتاج لنقلها برمجياً، سكريبت الـ Gun سيجدها إذا كانت مربوطة في الـ Inspector الخاص بالـ Prefab.
-
             if (weaponData.shootSound != null && shoot.gunSound != null)
-            {
                 shoot.gunSound.clip = weaponData.shootSound;
-            }
         }
         else
         {
             Debug.LogError("Gun script NOT FOUND on " + weaponData.WeaponName);
         }
+    }
+
+    // Called only on the owning client after the server confirms a pickup.
+    public bool AddAmmoToCurrentWeapon(int amount)
+    {
+        if (amount <= 0 || currentWeapon == null)
+            return false;
+
+        Gun gun = currentWeapon.GetComponentInChildren<Gun>();
+
+        if (gun == null)
+            return false;
+
+        return gun.AddReserveAmmo(amount);
     }
 }

@@ -8,12 +8,9 @@ public class AmmoPickup : NetworkBehaviour
     private int ammoAmount;
     private bool collected;
 
-    // Called by the server before NetworkObject.Spawn().
+    // Called by EnemyHealth on the server before NetworkObject.Spawn().
     public void Initialize(int amount)
     {
-        if (!IsServer && NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-            return;
-
         ammoAmount = Mathf.Max(1, amount);
     }
 

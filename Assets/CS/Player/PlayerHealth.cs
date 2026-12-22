@@ -1,28 +1,378 @@
+
 using Unity.Netcode;
 using UnityEngine;
 
+public enum PlayerLifeState : byte
+{
+    Alive,
+    Downed,
+    Dead
+}
+
 public class PlayerHealth : NetworkBehaviour
 {
+    [Header("Health")]
     public float maxHealth = 100f;
+    [Range(0.1f, 1f)]
+    public float reviveHealthPercent = 0.4f;
 
-    public NetworkVariable<float> currentHealth = new NetworkVariable<float>(100f);
+    public NetworkVariable<float> currentHealth =
+        new NetworkVariable<float>(100f);
 
-    public bool IsDead => currentHealth.Value <= 0f;
+    public NetworkVariable<PlayerLifeState> lifeState =
+        new NetworkVariable<PlayerLifeState>(PlayerLifeState.Alive);
+
+    public NetworkVariable<double> downedEndTime =
+        new NetworkVariable<double>(0);
+
+    public bool IsDead => lifeState.Value == PlayerLifeState.Dead;
+    public bool IsDowned => lifeState.Value == PlayerLifeState.Downed;
+    public bool IsAlive => lifeState.Value == PlayerLifeState.Alive;
+
+    private const float DownedDuration = 15f;
+    private const float ReviveDuration = 3f;
+    private const float ReviveDistance = 3f;
+
+    private bool isBeingRevived;
+    private ulong reviverClientId;
+    private double reviveCompleteTime;
+
+    private static bool serverMatchEnded;
 
     public override void OnNetworkSpawn()
     {
-        if (IsServer) currentHealth.Value = maxHealth;
+        if (IsServer)
+        {
+            if (OwnerClientId == NetworkManager.ServerClientId)
+                serverMatchEnded = false;
+
+            currentHealth.Value = maxHealth;
+            lifeState.Value = PlayerLifeState.Alive;
+            downedEndTime.Value = 0;
+        }
+
+        lifeState.OnValueChanged += OnLifeStateChanged;
+        ApplyLifeState(lifeState.Value);
     }
 
-    // يُستدعى من الزومبي على السيرفر فقط
-    public void TakeDamage(float amount)
+    public override void OnNetworkDespawn()
     {
-        if (!IsServer || IsDead) return;
-
-        currentHealth.Value = Mathf.Max(0f, currentHealth.Value - amount);
-        Debug.Log("Player " + OwnerClientId + " Health: " + currentHealth.Value);
-
-        if (currentHealth.Value <= 0f)
-            Debug.Log("Player " + OwnerClientId + " died");
+        lifeState.OnValueChanged -= OnLifeStateChanged;
     }
+
+    private void Update()
+    {
+        if (!IsServer || serverMatchEnded)
+            return;
+
+        if (IsDowned)
+        {
+            // انتهت مهلة الإنقاذ
+            if (NetworkManager.Singleton.ServerTime.Time >= downedEndTime.Value)
+            {
+                BecomeDead();
+                CheckTeamWipe();
+                return;
+            }
+
+            // التحقق من اللاعب الذي يحاول الإنعاش
+            if (isBeingRevived)
+            {
+                if (!IsReviverValid())
+                {
+                    CancelRevive();
+                    return;
+                }
+
+                if (NetworkManager.Singleton.ServerTime.Time >= reviveCompleteTime)
+                {
+                    RevivePlayer();
+                }
+            }
+        }
+    }
+
+    public void TakeDamage(float amount)
+{
+    if (!IsServer || !IsAlive || amount <= 0f)
+        return;
+
+    currentHealth.Value = Mathf.Max(
+        0f,
+        currentHealth.Value - amount
+    );
+
+    Debug.Log("Player " + OwnerClientId +
+              " Health: " + currentHealth.Value);
+
+    if (currentHealth.Value <= 0f)
+    {
+        int playerCount = GetConnectedPlayerCount();
+
+        if (playerCount <= 1)
+        {
+            // لاعب واحد: موت مباشر
+            BecomeDeadImmediately();
+            EndMatch();
+        }
+        else
+        {
+            // أكثر من لاعب: تفعيل Knockdown
+            BecomeDowned();
+            CheckTeamWipe();
+        }
+    }
+}
+
+    private void BecomeDowned()
+    {
+        if (!IsServer || !IsAlive)
+            return;
+
+        currentHealth.Value = 0f;
+        lifeState.Value = PlayerLifeState.Downed;
+
+        downedEndTime.Value =
+            NetworkManager.Singleton.ServerTime.Time + DownedDuration;
+
+        Debug.Log("Player " + OwnerClientId + " is DOWNED!");
+    }
+
+    private void BecomeDead()
+    {
+        if (!IsServer || !IsDowned)
+            return;
+
+        CancelRevive();
+
+        lifeState.Value = PlayerLifeState.Dead;
+
+        Debug.Log("Player " + OwnerClientId + " is DEAD!");
+    }
+
+    // يستدعيه اللاعب الذي يريد إنعاش زميله
+    [Rpc(SendTo.Server, RequireOwnership = false)]
+    public void RequestStartReviveRpc(RpcParams rpcParams = default)
+    {
+        if (!IsServer || !IsDowned || isBeingRevived || serverMatchEnded)
+            return;
+
+        ulong senderId = rpcParams.Receive.SenderClientId;
+
+        if (!NetworkManager.Singleton.ConnectedClients.TryGetValue(
+            senderId, out NetworkClient client))
+            return;
+
+        if (client.PlayerObject == null)
+            return;
+
+        PlayerHealth rescuer =
+            client.PlayerObject.GetComponent<PlayerHealth>();
+
+        if (rescuer == null || !rescuer.IsAlive || rescuer == this)
+            return;
+
+        float distance = Vector3.Distance(
+            rescuer.transform.position,
+            transform.position
+        );
+
+        if (distance > ReviveDistance)
+            return;
+
+        isBeingRevived = true;
+        reviverClientId = senderId;
+
+        reviveCompleteTime =
+            NetworkManager.Singleton.ServerTime.Time + ReviveDuration;
+
+        Debug.Log("Player " + senderId +
+                  " started reviving " + OwnerClientId);
+    }
+
+    [Rpc(SendTo.Server, RequireOwnership = false)]
+    public void RequestStopReviveRpc(RpcParams rpcParams = default)
+    {
+        if (!IsServer || !isBeingRevived)
+            return;
+
+        ulong senderId = rpcParams.Receive.SenderClientId;
+
+        if (senderId == reviverClientId)
+            CancelRevive();
+    }
+
+    private bool IsReviverValid()
+    {
+        if (!NetworkManager.Singleton.ConnectedClients.TryGetValue(
+            reviverClientId, out NetworkClient client))
+            return false;
+
+        if (client.PlayerObject == null)
+            return false;
+
+        PlayerHealth rescuer =
+            client.PlayerObject.GetComponent<PlayerHealth>();
+
+        if (rescuer == null || !rescuer.IsAlive)
+            return false;
+
+        return Vector3.Distance(
+            rescuer.transform.position,
+            transform.position
+        ) <= ReviveDistance;
+    }
+
+    private void RevivePlayer()
+    {
+        if (!IsServer || !IsDowned)
+            return;
+
+        CancelRevive();
+
+        currentHealth.Value = maxHealth * reviveHealthPercent;
+        downedEndTime.Value = 0;
+
+        lifeState.Value = PlayerLifeState.Alive;
+
+        Debug.Log("Player " + OwnerClientId + " REVIVED!");
+    }
+
+    private void CancelRevive()
+    {
+        isBeingRevived = false;
+        reviverClientId = 0;
+        reviveCompleteTime = 0;
+    }
+
+    private void CheckTeamWipe()
+{
+    if (!IsServer || serverMatchEnded)
+        return;
+
+    int playerCount = 0;
+    bool allPlayersDown = true;
+
+    foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+    {
+        if (client.PlayerObject == null)
+            continue;
+
+        PlayerHealth hp =
+            client.PlayerObject.GetComponent<PlayerHealth>();
+
+        if (hp == null)
+            continue;
+
+        playerCount++;
+
+        if (hp.IsAlive)
+            allPlayersDown = false;
+    }
+
+    if (playerCount >= 2 && allPlayersDown)
+    {
+        Debug.Log("TEAM WIPE - All players are down or dead!");
+        EndMatch();
+    }
+}
+
+private void EndMatch()
+{
+    if (!IsServer || serverMatchEnded)
+        return;
+
+    serverMatchEnded = true;
+
+    Debug.Log("GAME OVER - Match Ended!");
+
+    GameOverRpc();
+}
+
+    [Rpc(SendTo.ClientsAndHost)]
+private void GameOverRpc()
+{
+    Debug.Log("GameOverRpc received!");
+
+    if (GameOverUI.Instance != null)
+    {
+        GameOverUI.Instance.ShowGameOver();
+    }
+    else
+    {
+        Debug.LogError(
+            "GameOverUI is missing from this player's scene!"
+        );
+    }
+}
+
+    private void OnLifeStateChanged(
+        PlayerLifeState previous,
+        PlayerLifeState current)
+    {
+        ApplyLifeState(current);
+    }
+
+    private void ApplyLifeState(PlayerLifeState state)
+    {
+        if (!IsOwner)
+            return;
+
+        bool canPlay = state == PlayerLifeState.Alive;
+
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement != null)
+            movement.enabled = canPlay;
+
+        WeaponManager weaponManager = GetComponent<WeaponManager>();
+        if (weaponManager != null)
+            weaponManager.enabled = canPlay;
+
+        Gun[] guns = GetComponentsInChildren<Gun>(true);
+
+        foreach (Gun gun in guns)
+            gun.enabled = canPlay;
+
+        ReviveController reviveController =
+            GetComponent<ReviveController>();
+
+        if (reviveController != null)
+            reviveController.enabled = canPlay;
+    }
+
+    private int GetConnectedPlayerCount()
+{
+    if (!IsServer || NetworkManager.Singleton == null)
+        return 0;
+
+    int count = 0;
+
+    foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+    {
+        if (client.PlayerObject == null)
+            continue;
+
+        PlayerHealth hp =
+            client.PlayerObject.GetComponent<PlayerHealth>();
+
+        if (hp != null && hp.IsSpawned)
+            count++;
+    }
+
+    return count;
+}
+
+private void BecomeDeadImmediately()
+{
+    if (!IsServer || IsDead)
+        return;
+
+    CancelRevive();
+
+    currentHealth.Value = 0f;
+    lifeState.Value = PlayerLifeState.Dead;
+
+    Debug.Log("Player " + OwnerClientId +
+              " died immediately (Solo Mode).");
+}
 }

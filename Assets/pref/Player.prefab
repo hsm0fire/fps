@@ -320,7 +320,7 @@ Camera:
   m_Depth: 1
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 55
+    m_Bits: 119
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -402,6 +402,7 @@ GameObject:
   - component: {fileID: 8557027100914217796}
   - component: {fileID: 8136081783792757655}
   - component: {fileID: 8762666517382039905}
+  - component: {fileID: 3120800801503308587}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -508,7 +509,7 @@ MonoBehaviour:
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
-  m_InScenePlaced: 1
+  m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
@@ -530,11 +531,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   maxHealth: 100
+  reviveHealthPercent: 0.4
   currentHealth:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 100
+  lifeState:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  downedEndTime:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!143 &6854652840098810751
 CharacterController:
   m_ObjectHideFlags: 0
@@ -648,6 +660,19 @@ MonoBehaviour:
   - {fileID: 4479495545087009716}
   - {fileID: 18541555829375764}
   bodyModel: {fileID: 7092724818337437910}
+--- !u!114 &3120800801503308587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8457033250059289188}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 989723e9f8c1ee94baa50b2e2e1a99ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &8480719584011319275
 GameObject:
   m_ObjectHideFlags: 0

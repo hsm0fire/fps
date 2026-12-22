@@ -18,7 +18,7 @@ public class ConnectionUI : MonoBehaviour
 
     async void HostGame()
     {
-        busy = true; status = "جاري الإنشاء...";
+        busy = true; status = "Creating room...";
         try
         {
             await SignIn();
@@ -27,16 +27,21 @@ public class ConnectionUI : MonoBehaviour
                 .SetRelayServerData(AllocationUtils.ToRelayServerData(alloc, "dtls"));
             hostCode = await RelayService.Instance.GetJoinCodeAsync(alloc.AllocationId);
             NetworkManager.Singleton.StartHost();
+            if (NetworkManager.Singleton.StartHost())
+            {
+                FindFirstObjectByType<NetworkMapLoader>()
+                .LoadMapForEveryone();
+            }
             status = "";
         }
-        catch (Exception e) { status = "فشل: " + e.Message; Debug.LogException(e); }
+        catch (Exception e) { status = "Failed: " + e.Message; Debug.LogException(e); }
         busy = false;
     }
 
     async void JoinGame()
     {
-        if (string.IsNullOrWhiteSpace(joinCode)) { status = "اكتب الكود"; return; }
-        busy = true; status = "جاري الدخول...";
+        if (string.IsNullOrWhiteSpace(joinCode)) { status = " Write the code"; return; }
+        busy = true; status = "Joining...";
         try
         {
             await SignIn();
@@ -46,7 +51,7 @@ public class ConnectionUI : MonoBehaviour
             NetworkManager.Singleton.StartClient();
             status = "";
         }
-        catch (Exception e) { status = "فشل: " + e.Message; Debug.LogException(e); }
+        catch (Exception e) { status = "Failed: " + e.Message; Debug.LogException(e); }
         busy = false;
     }
 
@@ -75,11 +80,11 @@ public class ConnectionUI : MonoBehaviour
 
         GUILayout.BeginArea(new Rect(20, 20, 300, 300));
         GUI.enabled = !busy;
-        if (GUILayout.Button("Host (انشاء غرفة)", GUILayout.Height(40))) HostGame();
+        if (GUILayout.Button("Host Game", GUILayout.Height(40))) HostGame();
         GUILayout.Space(10);
-        GUILayout.Label("كود الغرفة:");
+        GUILayout.Label("Room Code:");
         joinCode = GUILayout.TextField(joinCode, 12);
-        if (GUILayout.Button("Join (دخول)", GUILayout.Height(40))) JoinGame();
+        if (GUILayout.Button("Join Game", GUILayout.Height(40))) JoinGame();
         GUI.enabled = true;
         GUILayout.Label(status);
         GUILayout.EndArea();

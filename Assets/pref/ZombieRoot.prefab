@@ -2235,6 +2235,11 @@ MonoBehaviour:
   maxHealth: 100
   headshotMultiplier: 3
   enemyAI: {fileID: 5726844994790290443}
+  ammoPickupPrefab: {fileID: 8916026467209286311, guid: f2064ab7d20777a4e995fe9026658bd1,
+    type: 3}
+  ammoDropChance: 20
+  minAmmoDropAmount: 10
+  maxAmmoDropAmount: 20
 --- !u!136 &1215457683254350062
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -2292,7 +2297,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 0
+  GlobalObjectIdHash: 468624795
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

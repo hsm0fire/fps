@@ -48,7 +48,7 @@ public class PlayerNetwork : NetworkBehaviour
         if (cc != null) cc.enabled = true;
     }
 
-    // يستدعيها Gun عند إصابة زومبي
+    // Called by Gun when a zombie is hit.
     public void DealDamage(NetworkObject target, float damage, bool headshot)
     {
         if (target == null) return;
@@ -61,5 +61,26 @@ public class PlayerNetwork : NetworkBehaviour
         if (!target.TryGet(out NetworkObject no)) return;
         var hp = no.GetComponentInChildren<EnemyHealth>();
         if (hp != null) hp.TakeDamage(damage, headshot);
+    }
+
+    // Server-only entry point: award the pickup to this player's owning client.
+    public void GrantAmmoToOwner(int amount)
+    {
+        if (!IsServer || amount <= 0 || !IsSpawned)
+            return;
+
+        GrantAmmoRpc(amount, RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void GrantAmmoRpc(int amount, RpcParams rpcParams = default)
+    {
+        if (!IsOwner || amount <= 0)
+            return;
+
+        WeaponManager weaponManager = GetComponent<WeaponManager>();
+
+        if (weaponManager == null || !weaponManager.AddAmmoToCurrentWeapon(amount))
+            Debug.LogWarning("Ammo pickup reached the player, but no current weapon could receive the ammo.");
     }
 }

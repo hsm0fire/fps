@@ -151,8 +151,8 @@ public class PlayerHealth : NetworkBehaviour
     }
 
     // يستدعيه اللاعب الذي يريد إنعاش زميله
-    [Rpc(SendTo.Server, RequireOwnership = false)]
-    public void RequestStartReviveRpc(RpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestStartReviveRpc(RpcParams rpcParams = default)
     {
         if (!IsServer || !IsDowned || isBeingRevived || serverMatchEnded)
             return;
@@ -190,8 +190,8 @@ public class PlayerHealth : NetworkBehaviour
                   " started reviving " + OwnerClientId);
     }
 
-    [Rpc(SendTo.Server, RequireOwnership = false)]
-    public void RequestStopReviveRpc(RpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestStopReviveRpc(RpcParams rpcParams = default)
     {
         if (!IsServer || !isBeingRevived)
             return;

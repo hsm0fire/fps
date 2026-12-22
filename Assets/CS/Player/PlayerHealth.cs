@@ -152,55 +152,55 @@ public class PlayerHealth : NetworkBehaviour
 
     // يستدعيه اللاعب الذي يريد إنعاش زميله
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RequestStartReviveRpc(RpcParams rpcParams = default)
-    {
-        if (!IsServer || !IsDowned || isBeingRevived || serverMatchEnded)
-            return;
+public void RequestStartReviveRpc(RpcParams rpcParams = default)
+{
+    if (!IsServer || !IsDowned || isBeingRevived || serverMatchEnded)
+        return;
 
-        ulong senderId = rpcParams.Receive.SenderClientId;
+    ulong senderId = rpcParams.Receive.SenderClientId;
 
-        if (!NetworkManager.Singleton.ConnectedClients.TryGetValue(
-            senderId, out NetworkClient client))
-            return;
+    if (!NetworkManager.Singleton.ConnectedClients.TryGetValue(
+        senderId, out NetworkClient client))
+        return;
 
-        if (client.PlayerObject == null)
-            return;
+    if (client.PlayerObject == null)
+        return;
 
-        PlayerHealth rescuer =
-            client.PlayerObject.GetComponent<PlayerHealth>();
+    PlayerHealth rescuer =
+        client.PlayerObject.GetComponent<PlayerHealth>();
 
-        if (rescuer == null || !rescuer.IsAlive || rescuer == this)
-            return;
+    if (rescuer == null || !rescuer.IsAlive || rescuer == this)
+        return;
 
-        float distance = Vector3.Distance(
-            rescuer.transform.position,
-            transform.position
-        );
+    float distance = Vector3.Distance(
+        rescuer.transform.position,
+        transform.position
+    );
 
-        if (distance > ReviveDistance)
-            return;
+    if (distance > ReviveDistance)
+        return;
 
-        isBeingRevived = true;
-        reviverClientId = senderId;
+    isBeingRevived = true;
+    reviverClientId = senderId;
 
-        reviveCompleteTime =
-            NetworkManager.Singleton.ServerTime.Time + ReviveDuration;
+    reviveCompleteTime =
+        NetworkManager.Singleton.ServerTime.Time + ReviveDuration;
 
-        Debug.Log("Player " + senderId +
-                  " started reviving " + OwnerClientId);
-    }
+    Debug.Log("Player " + senderId +
+              " started reviving " + OwnerClientId);
+}
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RequestStopReviveRpc(RpcParams rpcParams = default)
-    {
-        if (!IsServer || !isBeingRevived)
-            return;
+public void RequestStopReviveRpc(RpcParams rpcParams = default)
+{
+    if (!IsServer || !isBeingRevived)
+        return;
 
-        ulong senderId = rpcParams.Receive.SenderClientId;
+    ulong senderId = rpcParams.Receive.SenderClientId;
 
-        if (senderId == reviverClientId)
-            CancelRevive();
-    }
+    if (senderId == reviverClientId)
+        CancelRevive();
+}
 
     private bool IsReviverValid()
     {

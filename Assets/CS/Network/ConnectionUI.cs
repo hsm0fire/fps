@@ -26,12 +26,22 @@ public class ConnectionUI : MonoBehaviour
             NetworkManager.Singleton.GetComponent<UnityTransport>()
                 .SetRelayServerData(AllocationUtils.ToRelayServerData(alloc, "dtls"));
             hostCode = await RelayService.Instance.GetJoinCodeAsync(alloc.AllocationId);
-            NetworkManager.Singleton.StartHost();
-            if (NetworkManager.Singleton.StartHost())
-            {
-                FindFirstObjectByType<NetworkMapLoader>()
-                .LoadMapForEveryone();
-            }
+            bool started = NetworkManager.Singleton.StartHost();
+
+if (started)
+{
+    NetworkMapLoader mapLoader =
+        FindFirstObjectByType<NetworkMapLoader>();
+
+    if (mapLoader != null)
+    {
+        mapLoader.LoadMapForEveryone();
+    }
+}
+else
+{
+    status = "Failed to start Host.";
+}
             status = "";
         }
         catch (Exception e) { status = "Failed: " + e.Message; Debug.LogException(e); }

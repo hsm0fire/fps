@@ -33,9 +33,22 @@ public class PlayerHealth : NetworkBehaviour
     private const float ReviveDuration = 3f;
     private const float ReviveDistance = 3f;
 
-    private bool isBeingRevived;
-    private ulong reviverClientId;
-    private double reviveCompleteTime;
+   private bool isBeingRevived;
+private ulong reviverClientId;
+private double reviveCompleteTime;
+
+// Network data for Revive UI
+public NetworkVariable<bool> reviveInProgress =
+    new NetworkVariable<bool>(false);
+
+public NetworkVariable<ulong> reviveReviverClientId =
+    new NetworkVariable<ulong>(ulong.MaxValue);
+
+public NetworkVariable<double> reviveStartTime =
+    new NetworkVariable<double>(0);
+
+public NetworkVariable<double> reviveEndTime =
+    new NetworkVariable<double>(0);
 
     private static bool serverMatchEnded;
 
@@ -181,10 +194,17 @@ public void RequestStartReviveRpc(RpcParams rpcParams = default)
         return;
 
     isBeingRevived = true;
-    reviverClientId = senderId;
+reviverClientId = senderId;
 
-    reviveCompleteTime =
-        NetworkManager.Singleton.ServerTime.Time + ReviveDuration;
+double serverTime = NetworkManager.Singleton.ServerTime.Time;
+
+reviveCompleteTime = serverTime + ReviveDuration;
+
+// Sync revive progress with all clients
+reviveInProgress.Value = true;
+reviveReviverClientId.Value = senderId;
+reviveStartTime.Value = serverTime;
+reviveEndTime.Value = reviveCompleteTime;
 
     Debug.Log("Player " + senderId +
               " started reviving " + OwnerClientId);
@@ -239,11 +259,19 @@ public void RequestStopReviveRpc(RpcParams rpcParams = default)
     }
 
     private void CancelRevive()
+{
+    isBeingRevived = false;
+    reviverClientId = 0;
+    reviveCompleteTime = 0;
+
+    if (IsServer)
     {
-        isBeingRevived = false;
-        reviverClientId = 0;
-        reviveCompleteTime = 0;
+        reviveInProgress.Value = false;
+        reviveReviverClientId.Value = ulong.MaxValue;
+        reviveStartTime.Value = 0;
+        reviveEndTime.Value = 0;
     }
+}
 
     private void CheckTeamWipe()
 {

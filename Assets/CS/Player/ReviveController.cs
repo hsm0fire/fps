@@ -5,24 +5,33 @@ using UnityEngine;
 public class ReviveController : NetworkBehaviour
 {
     private PlayerHealth targetPlayer;
+    private bool isHoldingReviveKey;
+
+    public PlayerHealth CurrentTarget => targetPlayer;
+    public bool IsHoldingReviveKey => isHoldingReviveKey;
 
     private void Update()
     {
         if (!IsOwner)
             return;
 
-        // بدأ الضغط على E
-        if (Input.GetKeyDown(KeyCode.E))
+        // Search for a downed teammate continuously
+        if (!isHoldingReviveKey)
         {
             targetPlayer = FindNearestDownedPlayer();
+        }
 
-            if (targetPlayer != null)
+        // Start reviving
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            if (targetPlayer != null && targetPlayer.IsSpawned)
             {
+                isHoldingReviveKey = true;
                 targetPlayer.RequestStartReviveRpc();
             }
         }
 
-        // ترك زر E
+        // Stop reviving when E is released
         if (Input.GetKeyUp(KeyCode.E))
         {
             StopReviving();
@@ -39,7 +48,8 @@ public class ReviveController : NetworkBehaviour
 
         foreach (PlayerHealth player in players)
         {
-            if (player == null || player == GetComponent<PlayerHealth>())
+            if (player == null ||
+                player == GetComponent<PlayerHealth>())
                 continue;
 
             if (!player.IsDowned)
@@ -68,6 +78,7 @@ public class ReviveController : NetworkBehaviour
         }
 
         targetPlayer = null;
+        isHoldingReviveKey = false;
     }
 
     private void OnDisable()

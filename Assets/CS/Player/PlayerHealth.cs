@@ -105,15 +105,26 @@ public NetworkVariable<double> reviveEndTime =
         }
     }
 
-    public void TakeDamage(float amount)
+    
+public void TakeDamage(float amount)
 {
     if (!IsServer || !IsAlive || amount <= 0f)
         return;
 
-    currentHealth.Value = Mathf.Max(
+    float previousHealth = currentHealth.Value;
+
+    float newHealth = Mathf.Max(
         0f,
-        currentHealth.Value - amount
+        previousHealth - amount
     );
+
+    currentHealth.Value = newHealth;
+
+    // Show blood effect only for the player who was hit
+    if (newHealth < previousHealth)
+    {
+        ShowDamageEffectRpc();
+    }
 
     Debug.Log("Player " + OwnerClientId +
               " Health: " + currentHealth.Value);
@@ -124,16 +135,25 @@ public NetworkVariable<double> reviveEndTime =
 
         if (playerCount <= 1)
         {
-            // لاعب واحد: موت مباشر
+            // Solo: Immediate death
             BecomeDeadImmediately();
             EndMatch();
         }
         else
         {
-            // أكثر من لاعب: تفعيل Knockdown
+            // Multiplayer: Knockdown
             BecomeDowned();
             CheckTeamWipe();
         }
+    }
+}
+
+    [Rpc(SendTo.Owner)]
+private void ShowDamageEffectRpc()
+{
+    if (DamageScreenEffect.Instance != null)
+    {
+        DamageScreenEffect.Instance.ShowDamageEffect();
     }
 }
 

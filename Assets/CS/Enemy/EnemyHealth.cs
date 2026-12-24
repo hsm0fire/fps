@@ -14,6 +14,17 @@ public class EnemyHealth : MonoBehaviour
     [Tooltip("Network prefab spawned when this zombie dies.")]
     public GameObject ammoPickupPrefab;
 
+    [Header("Health Drop")]
+[Tooltip("Network prefab spawned when this zombie dies.")]
+public GameObject healthPickupPrefab;
+
+[Range(0f, 100f)]
+[Tooltip("Chance (percentage) that this zombie drops health.")]
+public float healthDropChance = 20f;
+
+[Min(1)]
+public float healthRestoreAmount = 25f;
+
     [Range(0f, 100f)]
     [Tooltip("Chance (percentage) that this zombie drops ammo.")]
     public float ammoDropChance = 30f;
@@ -55,7 +66,7 @@ public class EnemyHealth : MonoBehaviour
             isDead = true;
 
             // قرار السقوط وإنشاء العنصر يحدثان على السيرفر فقط.
-            TryDropAmmo();
+            TryDropRewards();
 
             if (enemyAI != null)
                 enemyAI.Die();
@@ -69,32 +80,78 @@ public class EnemyHealth : MonoBehaviour
         }
     }
 
-    private void TryDropAmmo()
+    
+private void TryDropRewards()
+{
+    if (!NetUtil.IsServer)
+        return;
+
+    // فرصة إسقاط الذخيرة
+    if (ammoPickupPrefab != null &&
+        Random.Range(0f, 100f) < ammoDropChance)
     {
-        if (!NetUtil.IsServer || ammoPickupPrefab == null)
-            return;
-
-        if (Random.Range(0f, 100f) >= ammoDropChance)
-            return;
-
         int minAmount = Mathf.Max(1, minAmmoDropAmount);
         int maxAmount = Mathf.Max(minAmount, maxAmmoDropAmount);
+
         int amount = Random.Range(minAmount, maxAmount + 1);
 
-        Vector3 dropPosition = transform.position + Vector3.up * 0.35f;
-        GameObject drop = Instantiate(ammoPickupPrefab, dropPosition, Quaternion.identity);
+        Vector3 position =
+            transform.position + transform.right * 0.4f + Vector3.up * 0.35f;
+
+        GameObject drop = Instantiate(
+            ammoPickupPrefab,
+            position,
+            Quaternion.identity
+        );
 
         AmmoPickup pickup = drop.GetComponent<AmmoPickup>();
         NetworkObject networkObject = drop.GetComponent<NetworkObject>();
 
-        if (pickup == null || networkObject == null)
+        if (pickup != null && networkObject != null)
         {
-            Debug.LogError("Ammo Pickup Prefab must have AmmoPickup and NetworkObject on its root.");
-            Destroy(drop);
-            return;
+            pickup.Initialize(amount);
+            networkObject.Spawn(true);
         }
+        else
+        {
+            Debug.LogError(
+                "Ammo Pickup Prefab needs AmmoPickup and NetworkObject!"
+            );
 
-        pickup.Initialize(amount);
-        networkObject.Spawn(true);
+            Destroy(drop);
+        }
     }
+
+    // فرصة إسقاط الصحة
+    if (healthPickupPrefab != null &&
+        Random.Range(0f, 100f) < healthDropChance)
+    {
+        Vector3 position =
+            transform.position - transform.right * 0.4f + Vector3.up * 0.35f;
+
+        GameObject drop = Instantiate(
+            healthPickupPrefab,
+            position,
+            Quaternion.identity
+        );
+
+        HealthPickup pickup = drop.GetComponent<HealthPickup>();
+        NetworkObject networkObject = drop.GetComponent<NetworkObject>();
+
+        if (pickup != null && networkObject != null)
+        {
+            pickup.Initialize(healthRestoreAmount);
+            networkObject.Spawn(true);
+        }
+        else
+        {
+            Debug.LogError(
+                "Health Pickup Prefab needs HealthPickup and NetworkObject!"
+            );
+
+            Destroy(drop);
+        }
+    }
+}
+
 }

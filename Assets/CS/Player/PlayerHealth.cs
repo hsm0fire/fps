@@ -51,13 +51,17 @@ public NetworkVariable<double> reviveEndTime =
     new NetworkVariable<double>(0);
 
     private static bool serverMatchEnded;
+    private static bool serverRestarting;
 
     public override void OnNetworkSpawn()
     {
         if (IsServer)
         {
             if (OwnerClientId == NetworkManager.ServerClientId)
-                serverMatchEnded = false;
+{
+    serverMatchEnded = false;
+    serverRestarting = false;
+}
 
             currentHealth.Value = maxHealth;
             lifeState.Value = PlayerLifeState.Alive;
@@ -146,6 +150,28 @@ public void TakeDamage(float amount)
             CheckTeamWipe();
         }
     }
+}
+
+public bool Heal(float amount)
+{
+    // السيرفر فقط يغيّر صحة اللاعبين
+    if (!IsServer || !IsAlive || amount <= 0f)
+        return false;
+
+    float oldHealth = currentHealth.Value;
+
+    // لا نسمح بتجاوز الحد الأقصى للصحة
+    float newHealth = Mathf.Min(maxHealth, oldHealth + amount);
+
+    if (newHealth <= oldHealth)
+        return false;
+
+    currentHealth.Value = newHealth;
+
+    Debug.Log("Player " + OwnerClientId +
+              " healed: " + oldHealth + " -> " + newHealth);
+
+    return true;
 }
 
     [Rpc(SendTo.Owner)]
@@ -337,6 +363,8 @@ private void EndMatch()
     GameOverRpc();
 }
 
+
+
     [Rpc(SendTo.ClientsAndHost)]
 private void GameOverRpc()
 {
@@ -423,4 +451,70 @@ private void BecomeDeadImmediately()
     Debug.Log("Player " + OwnerClientId +
               " died immediately (Solo Mode).");
 }
+
+
+[Rpc(SendTo.Server)]
+public void RequestReplayRpc(RpcParams rpcParams = default)
+{
+    if (!IsServer || !serverMatchEnded || serverRestarting)
+        return;
+
+    // Only this player's owner can request a replay
+    if (rpcParams.Receive.SenderClientId != OwnerClientId)
+        return;
+
+    WaveManager waveManager =
+        FindFirstObjectByType<WaveManager>();
+
+    if (waveManager == null)
+    {
+        Debug.LogError("WaveManager not found! Cannot restart match.");
+        return;
+    }
+
+    serverRestarting = true;
+
+    Debug.Log("RESTARTING MATCH FOR ALL PLAYERS...");
+
+    // Reset all connected players
+    foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+    {
+        if (client.PlayerObject == null)
+            continue;
+
+        PlayerHealth hp =
+            client.PlayerObject.GetComponent<PlayerHealth>();
+
+        if (hp == null)
+            continue;
+
+        hp.CancelRevive();
+
+        hp.currentHealth.Value = hp.maxHealth;
+        hp.downedEndTime.Value = 0;
+        hp.lifeState.Value = PlayerLifeState.Alive;
+    }
+
+    // Reset zombie wave system
+    waveManager.ResetMatch();
+
+    // Allow the new match to run
+    serverMatchEnded = false;
+    serverRestarting = false;
+
+    // Hide Game Over UI on every client
+    MatchRestartedRpc();
+
+    Debug.Log("MATCH RESTARTED SUCCESSFULLY!");
+}
+
+[Rpc(SendTo.ClientsAndHost)]
+private void MatchRestartedRpc()
+{
+    if (GameOverUI.Instance != null)
+    {
+        GameOverUI.Instance.HideGameOver();
+    }
+}
+
 }

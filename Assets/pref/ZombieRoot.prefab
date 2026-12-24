@@ -2237,6 +2237,10 @@ MonoBehaviour:
   enemyAI: {fileID: 5726844994790290443}
   ammoPickupPrefab: {fileID: 8916026467209286311, guid: f2064ab7d20777a4e995fe9026658bd1,
     type: 3}
+  healthPickupPrefab: {fileID: 4326065115005008219, guid: 8d90805d70e96564eba139f92062de53,
+    type: 3}
+  healthDropChance: 20
+  healthRestoreAmount: 50
   ammoDropChance: 20
   minAmmoDropAmount: 10
   maxAmmoDropAmount: 20
